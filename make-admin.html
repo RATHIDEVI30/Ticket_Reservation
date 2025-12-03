@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Make User Admin - TransitAI</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div style="max-width: 600px; margin: 50px auto; padding: 20px; font-family: Arial, sans-serif;">
+        <h1>TransitAI - Admin Role Assignment</h1>
+        <p>This tool will assign admin role to your user account.</p>
+        
+        <div style="margin: 20px 0;">
+            <button onclick="assignAdminRole()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                Assign Admin Role
+            </button>
+        </div>
+        
+        <div id="status" style="margin-top: 20px; padding: 10px; border-radius: 5px;"></div>
+        
+        <div style="margin-top: 30px; padding: 15px; background: #f8f9fa; border-radius: 5px;">
+            <h3>Instructions:</h3>
+            <ol>
+                <li>First, log in to the TransitAI application</li>
+                <li>Then click the "Assign Admin Role" button above</li>
+                <li>Refresh the admin page to see the changes</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Supabase client
+        const supabase = window.supabase.createClient(
+            'https://eosmwrzjmnzciuysgnmi.supabase.co',
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvc213cnpqbW56Y2l1eXNnbm1pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4OTk1NTgsImV4cCI6MjA3NDQ3NTU1OH0.PZ2GPCDpHwDtBiKKIkatvAWcqFoN0A6smJTuWjsfkmU'
+        );
+
+        async function assignAdminRole() {
+            const statusDiv = document.getElementById('status');
+            
+            try {
+                // Get current user
+                const { data: { user }, error: userError } = await supabase.auth.getUser();
+                
+                if (userError || !user) {
+                    statusDiv.innerHTML = '<strong>Error:</strong> Please log in to the TransitAI application first!';
+                    statusDiv.style.background = '#f8d7da';
+                    statusDiv.style.color = '#721c24';
+                    statusDiv.style.border = '1px solid #f5c6cb';
+                    return;
+                }
+
+                // Check current role
+                const { data: currentRole, error: checkError } = await supabase
+                    .from('user_roles')
+                    .select('role')
+                    .eq('user_id', user.id)
+                    .single();
+
+                if (checkError) {
+                    throw checkError;
+                }
+
+                if (currentRole?.role === 'admin') {
+                    statusDiv.innerHTML = '<strong>Info:</strong> You already have admin privileges!';
+                    statusDiv.style.background = '#d1ecf1';
+                    statusDiv.style.color = '#0c5460';
+                    statusDiv.style.border = '1px solid #bee5eb';
+                    return;
+                }
+
+                // Update role to admin
+                const { error: updateError } = await supabase
+                    .from('user_roles')
+                    .update({ role: 'admin' })
+                    .eq('user_id', user.id);
+
+                if (updateError) {
+                    throw updateError;
+                }
+
+                statusDiv.innerHTML = '<strong>Success!</strong> Admin role assigned successfully. Refresh the admin page to see the changes.';
+                statusDiv.style.background = '#d4edda';
+                statusDiv.style.color = '#155724';
+                statusDiv.style.border = '1px solid #c3e6cb';
+                
+            } catch (error) {
+                console.error('Error assigning admin role:', error);
+                statusDiv.innerHTML = `<strong>Error:</strong> ${error.message || 'Failed to assign admin role'}`;
+                statusDiv.style.background = '#f8d7da';
+                statusDiv.style.color = '#721c24';
+                statusDiv.style.border = '1px solid #f5c6cb';
+            }
+        }
+    </script>
+</body>
+</html>
